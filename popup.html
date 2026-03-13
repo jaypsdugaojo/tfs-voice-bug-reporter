@@ -9,15 +9,16 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>QA Voice Assistant</h1>
+      <h1>TIP QA Voice Assistant</h1>
       <p class="subtitle">Create bug tickets with your voice</p>
     </div>
 
     <div class="config-section" id="configSection">
       <h3>Azure DevOps Configuration</h3>
       <div class="form-group">
-        <label>Organization</label>
-        <input type="text" id="organization" placeholder="your-organization">
+        <label>Collection URL</label>
+        <input type="text" id="collectionUrl" placeholder="https://tfs.yourcompany.com/tfs/YourCollection">
+        <small style="color:#888;font-size:11px;">e.g. https://tfs.deltek.com/tfs/DefaultCollection</small>
       </div>
       <div class="form-group">
         <label>Project</label>
@@ -81,20 +82,20 @@
         <div class="form-group">
           <label>Severity</label>
           <select id="severity">
-            <option value="">Not selected</option>
-            <option value="1 - Critical">1 - Critical</option>
-            <option value="2 - High">2 - High</option>
-            <option value="3 - Medium">3 - Medium</option>
-            <option value="4 - Low">4 - Low</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
           </select>
         </div>
         <div class="form-group">
           <label>Area Path</label>
-          <input type="text" id="areaPath" placeholder="Not captured yet">
+          <input type="text" id="areaPath" placeholder="Not captured yet" value="TIP">
         </div>
         <div class="form-group">
           <label>Iteration Path</label>
-          <input type="text" id="iterationPath" placeholder="Not captured yet">
+          <input type="text" id="iterationPath" placeholder="Not captured yet" value="TIP">
         </div>
         <div class="form-group">
           <label>Page URL</label>
