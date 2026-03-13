@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "QA Voice Assistant",
+  "version": "1.0.0",
+  "description": "Voice-powered assistant for creating Azure DevOps bug tickets",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "host_permissions": [
+    "https://dev.azure.com/*"
+  ]
+}

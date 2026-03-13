@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA Voice Assistant</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>QA Voice Assistant</h1>
+      <p class="subtitle">Create bug tickets with your voice</p>
+    </div>
+
+    <div class="config-section" id="configSection">
+      <h3>Azure DevOps Configuration</h3>
+      <div class="form-group">
+        <label>Organization</label>
+        <input type="text" id="organization" placeholder="your-organization">
+      </div>
+      <div class="form-group">
+        <label>Project</label>
+        <input type="text" id="project" placeholder="your-project">
+      </div>
+      <div class="form-group">
+        <label>Personal Access Token (PAT)</label>
+        <input type="password" id="pat" placeholder="Your Azure DevOps PAT">
+      </div>
+      <button id="saveConfig" class="btn btn-primary">Save Configuration</button>
+    </div>
+
+    <div class="assistant-section hidden" id="assistantSection">
+      <div class="conversation-area">
+        <div id="assistantMessage" class="assistant-message">
+          Click "Start" to begin creating a bug report
+        </div>
+
+        <div id="confirmationArea" class="confirmation-area hidden">
+          <p class="confirmation-text">I heard: "<span id="heardText"></span>"</p>
+          <div class="confirmation-buttons">
+            <button id="confirmYes" class="btn btn-success">Yes, Correct</button>
+            <button id="confirmNo" class="btn btn-danger">No, Try Again</button>
+          </div>
+        </div>
+
+        <div class="voice-controls">
+          <button id="startBtn" class="btn btn-primary btn-large">
+            <span class="mic-icon">🎤</span>
+            Start
+          </button>
+          <button id="stopBtn" class="btn btn-secondary btn-large hidden">
+            <span class="stop-icon">⏹</span>
+            Stop Listening
+          </button>
+          <div id="listeningIndicator" class="listening-indicator hidden">
+            <span class="pulse"></span>
+            Listening...
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Bug Report Details</h3>
+        <div class="form-group">
+          <label>Bug Title</label>
+          <input type="text" id="bugTitle" placeholder="Not captured yet">
+        </div>
+        <div class="form-group">
+          <label>Steps to Reproduce</label>
+          <textarea id="stepsToReproduce" rows="3" placeholder="Not captured yet"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Expected Result</label>
+          <textarea id="expectedResult" rows="2" placeholder="Not captured yet"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Actual Result</label>
+          <textarea id="actualResult" rows="2" placeholder="Not captured yet"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Severity</label>
+          <select id="severity">
+            <option value="">Not selected</option>
+            <option value="1 - Critical">1 - Critical</option>
+            <option value="2 - High">2 - High</option>
+            <option value="3 - Medium">3 - Medium</option>
+            <option value="4 - Low">4 - Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Area Path</label>
+          <input type="text" id="areaPath" placeholder="Not captured yet">
+        </div>
+        <div class="form-group">
+          <label>Iteration Path</label>
+          <input type="text" id="iterationPath" placeholder="Not captured yet">
+        </div>
+        <div class="form-group">
+          <label>Page URL</label>
+          <input type="text" id="pageUrl" readonly placeholder="Current page URL">
+        </div>
+
+        <div class="action-buttons">
+          <button id="createBugBtn" class="btn btn-success btn-large" disabled>Create Bug Ticket</button>
+          <button id="resetBtn" class="btn btn-secondary">Reset</button>
+          <button id="editConfigBtn" class="btn btn-secondary">Edit Config</button>
+        </div>
+
+        <div id="statusMessage" class="status-message hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

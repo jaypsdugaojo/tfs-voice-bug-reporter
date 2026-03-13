@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Generate Extension Icons</title>
+</head>
+<body>
+  <h1>Icon Generator for QA Voice Assistant</h1>
+  <p>Click the buttons below to download the required icon files:</p>
+  <button onclick="generateIcon(16)">Download icon16.png</button>
+  <button onclick="generateIcon(48)">Download icon48.png</button>
+  <button onclick="generateIcon(128)">Download icon128.png</button>
+
+  <script>
+    function generateIcon(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const gradient = ctx.createLinearGradient(0, 0, size, size);
+      gradient.addColorStop(0, '#667eea');
+      gradient.addColorStop(1, '#764ba2');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.fillStyle = 'white';
+      const micRadius = size * 0.15;
+      const micX = size / 2;
+      const micY = size * 0.4;
+      ctx.beginPath();
+      ctx.arc(micX, micY, micRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rectWidth = size * 0.15;
+      const rectHeight = size * 0.25;
+      ctx.fillRect(micX - rectWidth / 2, micY + micRadius, rectWidth, rectHeight);
+
+      const baseWidth = size * 0.3;
+      const baseHeight = size * 0.08;
+      ctx.beginPath();
+      ctx.roundRect(micX - baseWidth / 2, micY + micRadius + rectHeight, baseWidth, baseHeight, baseHeight / 2);
+      ctx.fill();
+
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `icon${size}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+  </script>
+</body>
+</html>
