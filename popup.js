@@ -1,12 +1,26 @@
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+// Pitch and rate values for each voice tone.
+// NOTE: Chrome mostly ignores pitch, so rate carries most of the audible difference.
+// preferFemale: true  → try female-sounding voices
+// preferFemale: false → try male-sounding voices
+// preferFemale: null  → use system default
+const TONE_SETTINGS = {
+  warm:     { pitch: 1.2, rate: 0.82, preferFemale: true  },
+  calm:     { pitch: 0.85, rate: 0.68, preferFemale: false },
+  neutral:  { pitch: 1.0, rate: 1.0,  preferFemale: null  },
+  friendly: { pitch: 1.3, rate: 1.25, preferFemale: true  }
+};
+
 // Area Path and Iteration Path are fixed to TIP — not asked by the voice agent.
+// correct:true  → AI grammar correction applied before confirmation
+// correct:false → raw transcript used as-is (structured/numeric fields)
 const questions = [
-  { key: 'bugTitle',          question: 'What is the bug title?',                        field: 'bugTitle' },
-  { key: 'stepsToReproduce',  question: 'What are the steps to reproduce this bug?',     field: 'stepsToReproduce' },
-  { key: 'expectedResult',    question: 'What is the expected result?',                  field: 'expectedResult' },
-  { key: 'actualResult',      question: 'What is the actual result?',                    field: 'actualResult' },
-  { key: 'severity',          question: 'What is the severity? Say a number from 1 to 5.', field: 'severity' }
+  { key: 'bugTitle',          question: 'What is the bug title?',                           field: 'bugTitle',         correct: true  },
+  { key: 'stepsToReproduce',  question: 'What are the steps to reproduce this bug?',        field: 'stepsToReproduce', correct: true  },
+  { key: 'expectedResult',    question: 'What is the expected result?',                     field: 'expectedResult',   correct: true  },
+  { key: 'actualResult',      question: 'What is the actual result?',                       field: 'actualResult',     correct: true  },
+  { key: 'severity',          question: 'What is the severity? Say a number from 1 to 5.', field: 'severity',         correct: false }
 ];
 
 class VoiceAssistant {
@@ -16,12 +30,15 @@ class VoiceAssistant {
     this.answers = {};
     this.isWaitingForConfirmation = false;
     this.lastHeardText = '';
+    this.lastCorrectedText = '';   // AI-corrected version shown in confirmation
     this.config = null;
     this.currentPageUrl = '';
+    this.selectedTone = 'neutral';
 
     this.initElements();
     this.initRecognition();
     this.loadConfig();
+    this.loadTone();
     this.getCurrentPageUrl();
   }
 
@@ -41,6 +58,9 @@ class VoiceAssistant {
     this.statusMessage     = document.getElementById('statusMessage');
     this.confirmYes        = document.getElementById('confirmYes');
     this.confirmNo         = document.getElementById('confirmNo');
+    this.correctionRow     = document.getElementById('correctionRow');
+    this.correctedTextEl   = document.getElementById('correctedText');
+    this.correctionLoading = document.getElementById('correctionLoading');
 
     this.startBtn.addEventListener('click',    () => this.start());
     this.stopBtn.addEventListener('click',     () => this.stop());
@@ -63,6 +83,15 @@ class VoiceAssistant {
         this.confirmYes.disabled = false;
         this.confirmNo.disabled  = false;
       });
+    });
+
+    document.getElementById('toneSelect').addEventListener('change', (e) => {
+      this.selectedTone = e.target.value;
+      chrome.storage.local.set({ voiceTone: this.selectedTone });
+    });
+
+    document.getElementById('previewToneBtn').addEventListener('click', () => {
+      this.speak('Hello! This is how I sound with the selected voice tone.');
     });
 
     // Enable Create Bug button whenever bugTitle has a value (voice or manual).
@@ -147,15 +176,17 @@ class VoiceAssistant {
       document.getElementById('collectionUrl').value = this.config.collectionUrl || '';
       document.getElementById('project').value       = this.config.project;
       document.getElementById('pat').value           = this.config.pat;
+      document.getElementById('claudeApiKey').value  = this.config.claudeApiKey || '';
       this.showAssistantSection();
       await this.loadFormState();
     }
   }
 
   async saveConfig() {
-    const collectionUrl = document.getElementById('collectionUrl').value.trim().replace(/\/$/, '');
-    const project       = document.getElementById('project').value.trim();
-    const pat           = document.getElementById('pat').value.trim();
+    const collectionUrl  = document.getElementById('collectionUrl').value.trim().replace(/\/$/, '');
+    const project        = document.getElementById('project').value.trim();
+    const pat            = document.getElementById('pat').value.trim();
+    const claudeApiKey   = document.getElementById('claudeApiKey').value.trim();
 
     if (!collectionUrl || !project || !pat) {
       this.showError('Please fill in all configuration fields.');
@@ -169,7 +200,7 @@ class VoiceAssistant {
       return;
     }
 
-    this.config = { collectionUrl, project, pat };
+    this.config = { collectionUrl, project, pat, claudeApiKey };
     await chrome.storage.local.set({ azureConfig: this.config });
     this.showSuccess('Configuration saved successfully!');
     setTimeout(() => this.showAssistantSection(), 1000);
@@ -183,6 +214,16 @@ class VoiceAssistant {
   showAssistantSection() {
     this.configSection.classList.add('hidden');
     this.assistantSection.classList.remove('hidden');
+  }
+
+  // ── Tone ──────────────────────────────────────────────────────────────────
+
+  async loadTone() {
+    const result = await chrome.storage.local.get(['voiceTone']);
+    if (result.voiceTone) {
+      this.selectedTone = result.voiceTone;
+      document.getElementById('toneSelect').value = this.selectedTone;
+    }
   }
 
   // ── Form state persistence ────────────────────────────────────────────────
@@ -244,7 +285,7 @@ class VoiceAssistant {
 
   // ── Speech ────────────────────────────────────────────────────────────────
 
-  // Speak text aloud and resolve when the utterance finishes.
+  // Speak text aloud using the current tone settings and resolve when done.
   speak(text) {
     return new Promise((resolve) => {
       this.assistantMessage.textContent = text;
@@ -252,13 +293,25 @@ class VoiceAssistant {
       if (!window.speechSynthesis) { resolve(); return; }
 
       window.speechSynthesis.cancel();
-      const utterance     = new SpeechSynthesisUtterance(text);
-      utterance.lang      = 'en-US';
-      utterance.rate      = 1.0;
-      utterance.pitch     = 1.0;
-      utterance.volume    = 1.0;
-      utterance.onend     = () => resolve();
-      utterance.onerror   = () => resolve();
+      const tone      = TONE_SETTINGS[this.selectedTone] || TONE_SETTINGS.neutral;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang   = 'en-US';
+      utterance.rate   = tone.rate;
+      utterance.pitch  = tone.pitch;
+      utterance.volume = 1.0;
+
+      // Try to pick a voice that matches the tone's gender preference.
+      if (tone.preferFemale !== null) {
+        const voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
+        const femaleKeywords = ['female', 'woman', 'zira', 'samantha', 'karen', 'victoria', 'moira', 'fiona', 'tessa'];
+        const maleKeywords   = ['male', 'man', 'david', 'mark', 'daniel', 'alex', 'fred', 'james'];
+        const keywords = tone.preferFemale ? femaleKeywords : maleKeywords;
+        const match = voices.find(v => keywords.some(k => v.name.toLowerCase().includes(k)));
+        if (match) utterance.voice = match;
+      }
+
+      utterance.onend   = () => resolve();
+      utterance.onerror = () => resolve();
       window.speechSynthesis.speak(utterance);
     });
   }
@@ -298,27 +351,64 @@ class VoiceAssistant {
     }
   }
 
-  handleSpeechResult(transcript) {
+  async handleSpeechResult(transcript) {
     console.log('Heard:', transcript);
-    this.lastHeardText = transcript;
+    this.lastHeardText    = transcript;
+    this.lastCorrectedText = transcript; // default to raw; overwritten if AI corrects
 
     if (this.isWaitingForConfirmation) return;
 
+    // Show the raw transcript immediately.
     this.heardText.textContent = transcript;
+    this.correctionRow.classList.add('hidden');
+    this.correctionLoading.classList.add('hidden');
     this.confirmationArea.classList.remove('hidden');
     this.isWaitingForConfirmation = true;
-    this.speak(`I heard "${transcript}". Is that correct?`);
+
+    const currentQuestion = questions[this.currentQuestionIndex];
+    const shouldCorrect   = currentQuestion?.correct && this.config?.claudeApiKey;
+
+    if (shouldCorrect) {
+      // Show loading state and disable buttons while AI corrects.
+      this.correctionLoading.classList.remove('hidden');
+      this.confirmYes.disabled = true;
+      this.confirmNo.disabled  = true;
+      this.speak('Got it. Improving the text with AI...');
+
+      const corrected = await this.correctText(transcript, currentQuestion.key);
+      this.lastCorrectedText = corrected;
+
+      this.correctionLoading.classList.add('hidden');
+      this.confirmYes.disabled = false;
+      this.confirmNo.disabled  = false;
+
+      if (corrected !== transcript) {
+        // Show the improved version for the user to review.
+        this.correctedTextEl.textContent = corrected;
+        this.correctionRow.classList.remove('hidden');
+        this.speak(`AI corrected to: "${corrected}". Is that correct?`);
+      } else {
+        // No change needed — skip the corrected row.
+        this.speak(`I heard "${transcript}". Is that correct?`);
+      }
+    } else {
+      this.speak(`I heard "${transcript}". Is that correct?`);
+    }
   }
 
   async handleConfirmation(isCorrect) {
     this.confirmationArea.classList.add('hidden');
+    this.correctionRow.classList.add('hidden');
+    this.correctionLoading.classList.add('hidden');
     this.isWaitingForConfirmation = false;
 
     if (isCorrect) {
       const currentQuestion = questions[this.currentQuestionIndex];
-      let value = this.lastHeardText;
+      // Use the AI-corrected text if available, otherwise the raw transcript.
+      let value = this.lastCorrectedText;
 
-      if (currentQuestion.key === 'severity') value = this.parseSeverity(value);
+      if (currentQuestion.key === 'severity') value = this.parseSeverity(this.lastHeardText);
+      if (currentQuestion.key === 'stepsToReproduce') value = this.formatStepsAsNumberedList(value);
 
       document.getElementById(currentQuestion.field).value = value;
       this.answers[currentQuestion.key] = value;
@@ -330,6 +420,62 @@ class VoiceAssistant {
       await this.speak('Let\'s try again.');
       this.startRecognition();
     }
+  }
+
+  // Split a spoken steps-to-reproduce block into a numbered list.
+  // Handles: newlines, "then", "after that", "next", "finally", sentence endings.
+  formatStepsAsNumberedList(text) {
+    if (!text.trim()) return text;
+
+    // 1. Split on explicit newlines first.
+    let steps = text.split(/\n+/);
+
+    // 2. Further split each chunk on spoken transition words.
+    steps = steps.flatMap(chunk =>
+      chunk.split(/\s+(?:then|and then|after that|next|finally)\s+/i)
+    );
+
+    // 3. If still only one chunk, try splitting on sentence boundaries (". ").
+    if (steps.length === 1) {
+      steps = text.split(/\.\s+/);
+    }
+
+    steps = steps
+      .map(s => s.trim())
+      .filter(s => s.length > 0)
+      .map(s => {
+        // Remove any existing "1." prefix from previous edits.
+        s = s.replace(/^\d+\.\s*/, '');
+        // Capitalise first letter.
+        s = s.charAt(0).toUpperCase() + s.slice(1);
+        // Ensure it ends with a period.
+        if (!/[.!?]$/.test(s)) s += '.';
+        return s;
+      });
+
+    return steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+  }
+
+  // Send transcript to Claude API (via background worker) for grammar/spelling
+  // correction. Returns the original text unchanged on any error so the flow
+  // is never blocked if the API is unavailable or unconfigured.
+  async correctText(text, fieldKey) {
+    if (!text.trim()) return text;
+
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { action: 'correctText', text, fieldKey, apiKey: this.config.claudeApiKey },
+        (response) => {
+          if (chrome.runtime.lastError || !response?.ok) {
+            console.warn('AI correction unavailable, using original:',
+              chrome.runtime.lastError?.message || response?.error);
+            resolve(text);
+          } else {
+            resolve(response.corrected);
+          }
+        }
+      );
+    });
   }
 
   parseSeverity(text) {

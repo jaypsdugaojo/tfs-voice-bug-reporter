@@ -169,15 +169,52 @@ body {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
-.confirmation-text {
-  font-size: 14px;
-  color: #2d3748;
-  margin-bottom: 12px;
+.confirmation-original {
+  font-size: 13px;
+  color: #718096;
+  margin-bottom: 8px;
 }
 
-.confirmation-text span {
+.confirmation-label {
   font-weight: 600;
+  margin-right: 6px;
+}
+
+.correction-row {
+  font-size: 14px;
+  color: #2d3748;
+  background: #f0fff4;
+  border-left: 3px solid #48bb78;
+  padding: 8px 10px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+
+.correction-row .confirmation-label {
+  color: #276749;
+}
+
+.correction-loading {
+  font-size: 13px;
   color: #667eea;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.correction-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #c3dafe;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .confirmation-buttons {
@@ -188,6 +225,45 @@ body {
 .confirmation-buttons .btn {
   flex: 1;
   padding: 8px 16px;
+}
+
+.tone-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+.tone-selector label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a5568;
+  white-space: nowrap;
+}
+
+.tone-selector select {
+  flex: 1;
+  padding: 8px 10px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background: white;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.tone-selector select:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.tone-selector .btn {
+  padding: 8px 12px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .voice-controls {

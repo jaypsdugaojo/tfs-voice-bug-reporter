@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "QA Voice Assistant",
+  "name": "TIPQA Voice Assistant",
   "version": "1.0.0",
   "description": "Voice-powered assistant for creating Azure DevOps bug tickets",
   "permissions": ["activeTab", "storage", "scripting", "sidePanel"],
@@ -10,7 +10,7 @@
       "48": "icon48.png",
       "128": "icon128.png"
     },
-    "default_title": "Open QA Voice Assistant"
+    "default_title": "Open TIPQA Voice Assistant"
   },
   "side_panel": {
     "default_path": "popup.html"
@@ -23,5 +23,5 @@
     "48": "icon48.png",
     "128": "icon128.png"
   },
-  "host_permissions": ["https://tfs.deltek.com/*", "*://*/*"]
+  "host_permissions": ["https://tfs.deltek.com/*", "https://api.anthropic.com/*", "*://*/*"]
 }

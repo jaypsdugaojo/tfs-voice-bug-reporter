@@ -9,7 +9,7 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>TIP QA Voice Assistant</h1>
+      <h1>TIPQA Voice Assistant</h1>
       <p class="subtitle">Create bug tickets with your voice</p>
     </div>
 
@@ -28,6 +28,10 @@
         <label>Personal Access Token (PAT)</label>
         <input type="password" id="pat" placeholder="Your Azure DevOps PAT">
       </div>
+      <div class="form-group">
+        <label>Claude API Key <span style="color:#888;font-weight:normal;">(optional — enables AI grammar correction)</span></label>
+        <input type="password" id="claudeApiKey" placeholder="sk-ant-...">
+      </div>
       <button id="saveConfig" class="btn btn-primary">Save Configuration</button>
     </div>
 
@@ -38,11 +42,32 @@
         </div>
 
         <div id="confirmationArea" class="confirmation-area hidden">
-          <p class="confirmation-text">I heard: "<span id="heardText"></span>"</p>
+          <div class="confirmation-original">
+            <span class="confirmation-label">Original:</span>
+            <span id="heardText"></span>
+          </div>
+          <div id="correctionLoading" class="correction-loading hidden">
+            <span class="correction-spinner"></span> Improving text with AI...
+          </div>
+          <div id="correctionRow" class="correction-row hidden">
+            <span class="confirmation-label">AI Corrected:</span>
+            <span id="correctedText"></span>
+          </div>
           <div class="confirmation-buttons">
-            <button id="confirmYes" class="btn btn-success">Yes, Correct</button>
+            <button id="confirmYes" class="btn btn-success">Yes, Use This</button>
             <button id="confirmNo" class="btn btn-danger">No, Try Again</button>
           </div>
+        </div>
+
+        <div class="tone-selector">
+          <label for="toneSelect">Voice Tone</label>
+          <select id="toneSelect">
+            <option value="neutral" selected>Neutral</option>
+            <option value="warm">Warm</option>
+            <option value="calm">Calm</option>
+            <option value="friendly">Friendly</option>
+          </select>
+          <button id="previewToneBtn" class="btn btn-secondary" title="Preview selected tone">▶ Test</button>
         </div>
 
         <div class="voice-controls">
